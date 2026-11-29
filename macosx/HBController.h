@@ -23,6 +23,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)openJob:(HBJob *)job completionHandler:(void (^)(BOOL result))handler;
 
 - (IBAction)browseSources:(id)sender;
+- (IBAction)openVideoURL:(id)sender;
 
 - (IBAction)showPreviewWindow:(id)sender;
 

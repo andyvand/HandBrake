@@ -1,0 +1,3 @@
+#include "base/os.osx12.xcconfig"
+#include "base/arch.x86_64.xcconfig"
+EXTERNAL_XCCONFIG = osx12.x86_64

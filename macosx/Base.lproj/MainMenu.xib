@@ -80,6 +80,12 @@
                                     <action selector="browseSources:" target="-1" id="9Ko-Me-Xae"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Open Video URL…" keyEquivalent="o" id="HBv-Ur-L01">
+                                <modifierMask key="keyEquivalentModifierMask" shift="YES" command="YES"/>
+                                <connections>
+                                    <action selector="openVideoURL:" target="-1" id="HBv-Ur-L02"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="Open Recent" id="fNa-z2-K1i">
                                 <menu key="submenu" title="Open Recent" systemMenu="recentDocuments" id="ukX-HN-SXk">
                                     <items>

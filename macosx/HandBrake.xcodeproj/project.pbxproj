@@ -22,6 +22,7 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		A9D7E0022E00000100C0FFEE /* HBVideoDownloader.m in Sources */ = {isa = PBXBuildFile; fileRef = A9D7E0012E00000100C0FFEE /* HBVideoDownloader.m */; };
 		1C0695AE20BD193D001543DA /* libswresample.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C0695AB20BD193D001543DA /* libswresample.a */; };
 		1C0695AF20BD193D001543DA /* libswresample.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C0695AB20BD193D001543DA /* libswresample.a */; };
 		1C53DE8C20BD598D006BBCA8 /* libspeex.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C280BF320BD58DD00D5ECC2 /* libspeex.a */; };
@@ -501,6 +502,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A9D7E0002E00000100C0FFEE /* HBVideoDownloader.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = HBVideoDownloader.h; sourceTree = "<group>"; };
+		A9D7E0012E00000100C0FFEE /* HBVideoDownloader.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = HBVideoDownloader.m; sourceTree = "<group>"; };
 		1C0695AB20BD193D001543DA /* libswresample.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libswresample.a; path = external/contrib/lib/libswresample.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C15C82B1CD7722500368223 /* libharfbuzz.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libharfbuzz.a; path = external/contrib/lib/libharfbuzz.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C280BF320BD58DD00D5ECC2 /* libspeex.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libspeex.a; path = external/contrib/lib/libspeex.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1616,6 +1619,8 @@
 				A9F217E51E2F934C00C10C6E /* container-migration.plist */,
 				A92268761A6E555500A8D5C5 /* HBAppDelegate.h */,
 				A92268771A6E555500A8D5C5 /* HBAppDelegate.m */,
+				A9D7E0002E00000100C0FFEE /* HBVideoDownloader.h */,
+				A9D7E0012E00000100C0FFEE /* HBVideoDownloader.m */,
 				A9A96BAB20CAD5A100A39AFB /* MainMenu.xib */,
 				A901C23F1BC7CFD100D77735 /* Main Window */,
 				A901C2401BC7CFDC00D77735 /* Queue */,
@@ -2655,6 +2660,7 @@
 				A91AD3401FB5D2FC00AEA822 /* HBAddCategoryController.m in Sources */,
 				A939DD8B1FC8826A00135F2A /* HBPresetsMenuBuilder.m in Sources */,
 				A92268781A6E555500A8D5C5 /* HBAppDelegate.m in Sources */,
+				A9D7E0022E00000100C0FFEE /* HBVideoDownloader.m in Sources */,
 				A98036CD1CCA91DD007661AA /* HBAVPlayer.m in Sources */,
 				A9BC24C91A69293E007DC41A /* HBAttributedStringAdditions.m in Sources */,
 				A94339262BA49E3600C4493F /* HBComboView.m in Sources */,

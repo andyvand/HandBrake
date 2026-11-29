@@ -14,6 +14,11 @@ endif
 
 LIBDOVI.EXTRACT.tarbase    = dovi_tool-libdovi-3.4.0
 LIBDOVI.CARGO.env          = CARGO_MAKEFLAGS= MAKEFLAGS= MFLAGS=
+ifeq (darwin,$(BUILD.system))
+    # xcodebuild exports MACOSX_DEPLOYMENT_TARGET (12.0 with the osx12 xcconfigs); rustc then
+    # links host proc-macro dylibs dyld refuses to load. Keep it out of cargo's environment.
+    LIBDOVI.CARGO.env      = env -u MACOSX_DEPLOYMENT_TARGET CARGO_MAKEFLAGS= MAKEFLAGS= MFLAGS=
+endif
 
 define LIBDOVI.CONFIGURE
      cd $(LIBDOVI_DV.dir); $(LIBDOVI.CARGO.env) $(CARGO.exe) fetch

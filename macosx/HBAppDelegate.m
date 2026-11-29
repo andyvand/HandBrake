@@ -210,7 +210,8 @@
     }
     else if (action == @selector(showAddPresetPanel:) ||
              action == @selector(showPreviewWindow:) ||
-             action == @selector(browseSources:))
+             action == @selector(browseSources:) ||
+             action == @selector(openVideoURL:))
     {
         // Delegate the validation to the main controller
         return [self.mainController validateMenuItem:menuItem];
@@ -300,6 +301,12 @@
 - (IBAction)browseSources:(id)sender
 {
     [self.mainController browseSources:sender];
+}
+
+- (IBAction)openVideoURL:(id)sender
+{
+    [self.mainController showWindow:sender];
+    [self.mainController openVideoURL:sender];
 }
 
 #pragma mark - Presets Menu actions

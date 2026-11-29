@@ -22,6 +22,11 @@ FFMPEG.CONFIGURE.deps  =
 FFMPEG.CONFIGURE.host  =
 FFMPEG.CONFIGURE.build =
 FFMPEG.CONFIGURE.env.LOCAL_PATH = PATH="$(call fn.ABSOLUTE,$(CONTRIB.build/)bin):$(PATH)"
+ifeq (darwin,$(HOST.system))
+    # Only use contrib .pc files: a user zlib.pc in /usr/local adds -I/usr/local/include,
+    # whose stray uuid/uuid.h breaks <VideoToolbox/VideoToolbox.h>.
+    FFMPEG.CONFIGURE.env.LOCAL_PATH = PKG_CONFIG_LIBDIR="$(call fn.ABSOLUTE,$(CONTRIB.build/)lib/pkgconfig)" PATH="$(call fn.ABSOLUTE,$(CONTRIB.build/)bin):$(PATH)"
+endif
 FFMPEG.BUILD.env                = PATH="$(call fn.ABSOLUTE,$(CONTRIB.build/)bin):$(PATH)"
 
 FFMPEG.CONFIGURE.extra = \

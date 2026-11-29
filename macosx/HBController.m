@@ -38,6 +38,7 @@
 #import "HBAttributedStringAdditions.h"
 
 #import "HBPreferencesKeys.h"
+#import "HBVideoDownloader.h"
 
 static void *HBControllerScanCoreContext = &HBControllerScanCoreContext;
 static void *HBControllerLogLevelContext = &HBControllerLogLevelContext;
@@ -109,6 +110,13 @@ static void *HBControllerLogLevelContext = &HBControllerLogLevelContext;
 @property (nonatomic, weak) IBOutlet NSView *openTitleView;
 @property (nonatomic) BOOL scanSpecificTitle;
 @property (nonatomic) NSInteger scanSpecificTitleIdx;
+
+#pragma mark - Video URL download
+
+@property (nonatomic, nullable) HBVideoDownloader *videoDownloader;
+@property (nonatomic, nullable) NSWindow *downloadSheet;
+@property (nonatomic, nullable) NSProgressIndicator *downloadProgressIndicator;
+@property (nonatomic, nullable) NSTextField *downloadStatusLabel;
 
 #pragma mark - Job
 
@@ -574,7 +582,7 @@ static void *HBControllerLogLevelContext = &HBControllerLogLevelContext;
 
         return result;
     }
-    if (action == @selector(browseSources:))
+    if (action == @selector(browseSources:) || action == @selector(openVideoURL:))
     {
         if (self.core.state == HBStateScanning) {
             return NO;
@@ -1118,6 +1126,170 @@ static void *HBControllerLogLevelContext = &HBControllerLogLevelContext;
              [self openURLs:panel.URLs recursive:recursive titleIndex:titleIdx];
          }
      }];
+}
+
+#pragma mark - Open Video URL
+
+/**
+ * Asks for a YouTube URL, downloads it with yt-dlp and opens the result as the source.
+ */
+- (IBAction)openVideoURL:(id)sender
+{
+    if (self.core.state == HBStateScanning || self.videoDownloader.isRunning || self.window.attachedSheet)
+    {
+        return;
+    }
+
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.messageText = NSLocalizedString(@"Open Video URL", @"Open Video URL -> title");
+    alert.informativeText = NSLocalizedString(@"Enter the address of a YouTube video. It will be downloaded to Movies/HandBrake Downloads and opened as the source.", @"Open Video URL -> message");
+    [alert addButtonWithTitle:NSLocalizedString(@"Download", @"Open Video URL -> button")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"Open Video URL -> button")];
+
+    NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 380, 24)];
+    field.placeholderString = @"https://www.youtube.com/watch?v=…";
+    NSString *clipboard = [NSPasteboard.generalPasteboard stringForType:NSPasteboardTypeString];
+    if (clipboard && [HBVideoDownloader validatedURLFromString:clipboard error:NULL])
+    {
+        field.stringValue = [clipboard stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    }
+    alert.accessoryView = field;
+    alert.window.initialFirstResponder = field;
+
+    [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse returnCode) {
+        if (returnCode != NSAlertFirstButtonReturn)
+        {
+            return;
+        }
+
+        NSError *error = nil;
+        NSURL *url = [HBVideoDownloader validatedURLFromString:field.stringValue error:&error];
+        if (url == nil)
+        {
+            // Let the first sheet finish closing before presenting the error.
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self presentError:error modalForWindow:self.window delegate:nil didPresentSelector:NULL contextInfo:NULL];
+            });
+            return;
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self downloadVideoURL:url];
+        });
+    }];
+}
+
+- (NSWindow *)makeDownloadSheet
+{
+    NSWindow *sheet = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 440, 110)
+                                                  styleMask:NSWindowStyleMaskTitled
+                                                    backing:NSBackingStoreBuffered
+                                                      defer:YES];
+
+    NSTextField *title = [NSTextField labelWithString:NSLocalizedString(@"Downloading Video", @"Download sheet -> title")];
+    title.font = [NSFont boldSystemFontOfSize:NSFont.systemFontSize];
+
+    NSTextField *status = [NSTextField labelWithString:@""];
+    status.lineBreakMode = NSLineBreakByTruncatingTail;
+    status.textColor = NSColor.secondaryLabelColor;
+    status.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+
+    NSProgressIndicator *indicator = [[NSProgressIndicator alloc] init];
+    indicator.style = NSProgressIndicatorStyleBar;
+    indicator.minValue = 0;
+    indicator.maxValue = 1;
+    indicator.indeterminate = YES;
+    [indicator startAnimation:nil];
+
+    NSButton *cancel = [NSButton buttonWithTitle:NSLocalizedString(@"Cancel", @"Download sheet -> button")
+                                          target:self
+                                          action:@selector(cancelVideoDownload:)];
+    cancel.keyEquivalent = @"\e";
+
+    NSView *content = sheet.contentView;
+    for (NSView *view in @[title, status, indicator, cancel])
+    {
+        view.translatesAutoresizingMaskIntoConstraints = NO;
+        [content addSubview:view];
+    }
+
+    [NSLayoutConstraint activateConstraints:@[
+        [title.topAnchor constraintEqualToAnchor:content.topAnchor constant:20],
+        [title.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:20],
+        [title.trailingAnchor constraintLessThanOrEqualToAnchor:content.trailingAnchor constant:-20],
+
+        [indicator.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:10],
+        [indicator.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:20],
+        [indicator.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-20],
+
+        [status.topAnchor constraintEqualToAnchor:indicator.bottomAnchor constant:6],
+        [status.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:20],
+        [status.trailingAnchor constraintEqualToAnchor:cancel.leadingAnchor constant:-12],
+
+        [cancel.topAnchor constraintEqualToAnchor:status.bottomAnchor constant:8],
+        [cancel.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-20],
+        [cancel.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-16],
+    ]];
+
+    self.downloadProgressIndicator = indicator;
+    self.downloadStatusLabel = status;
+    return sheet;
+}
+
+- (void)downloadVideoURL:(NSURL *)url
+{
+    HBVideoDownloader *downloader = [[HBVideoDownloader alloc] init];
+    self.videoDownloader = downloader;
+
+    NSWindow *sheet = [self makeDownloadSheet];
+    self.downloadSheet = sheet;
+    [self.window beginSheet:sheet completionHandler:nil];
+
+    [downloader downloadURL:url
+                toDirectory:HBVideoDownloader.defaultDownloadDirectory
+                   progress:^(double fraction, NSString *status)
+    {
+        NSProgressIndicator *indicator = self.downloadProgressIndicator;
+        if (fraction > 0 && fraction < 1)
+        {
+            if (indicator.isIndeterminate)
+            {
+                [indicator stopAnimation:nil];
+                indicator.indeterminate = NO;
+            }
+            indicator.doubleValue = fraction;
+        }
+        else if (fraction >= 1 && !indicator.isIndeterminate)
+        {
+            indicator.indeterminate = YES;
+            [indicator startAnimation:nil];
+        }
+        self.downloadStatusLabel.stringValue = status;
+    }
+                 completion:^(NSURL *fileURL, NSError *error)
+    {
+        [self.window endSheet:sheet];
+        self.downloadSheet = nil;
+        self.downloadProgressIndicator = nil;
+        self.downloadStatusLabel = nil;
+        self.videoDownloader = nil;
+
+        if (fileURL)
+        {
+            [self openURLs:@[fileURL] recursive:NO];
+        }
+        else if (error && !([error.domain isEqualToString:HBVideoDownloaderErrorDomain] && error.code == HBVideoDownloaderErrorCancelled))
+        {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self presentError:error modalForWindow:self.window delegate:nil didPresentSelector:NULL contextInfo:NULL];
+            });
+        }
+    }];
+}
+
+- (IBAction)cancelVideoDownload:(id)sender
+{
+    self.downloadStatusLabel.stringValue = NSLocalizedString(@"Cancelling…", @"Download sheet -> status");
+    [self.videoDownloader cancel];
 }
 
 #pragma mark - GUI Controls Changed Methods

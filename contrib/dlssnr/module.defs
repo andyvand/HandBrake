@@ -63,6 +63,8 @@ ifeq ($(HOST.system),darwin)
     endif
     DLSSNR.CONFIGURE.extra += -DCMAKE_SYSTEM_PROCESSOR=$(HOST.machine)
     DLSSNR.CONFIGURE.args.host  = -DCMAKE_HOST_SYSTEM="$(DLSSNR.CONFIGURE.host)"
+    ## cross (x86_64 on arm64): CMake must not get autoconf's --build=
+    DLSSNR.CONFIGURE.args.build = -DCMAKE_HOST_SYSTEM="$(DLSSNR.CONFIGURE.build)"
 endif
 
 ifeq (1-mingw,$(HOST.cross)-$(HOST.system))
